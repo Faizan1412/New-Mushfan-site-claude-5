@@ -56,41 +56,19 @@ export const socials: SocialLink[] = [
 export type NavItem = {
   label: string;
   href: string;
-  /** Section id used for scroll-spy active states. Homepage sections only. */
-  id?: string;
 };
 
 /**
- * The site menu.
- *
- * Every in-site href is written from the root — `/#services`, not `#services`.
- * A bare hash resolves against the current path, so on /about it would point at
- * /about#services and land nowhere. Root-relative works from any route, and
- * from the homepage the browser still treats it as a same-document fragment,
- * so the smooth scroll is unchanged.
- *
- * `id` marks an item as a homepage landmark rather than a route: it is what the
- * header's scroll-spy watches, and what decides whether an active item is
- * `aria-current="page"` (a route you are on) or `aria-current="true"` (a
- * section you are looking at). Home carries `id: "top"` because the hero owns
- * that id — so on the homepage Home is current until you scroll into Services,
- * instead of staying lit the whole way down.
+ * The site menu, shared by the header, the mobile menu and the footer.
+ * In-site hash links are written from the root (`/#services`) so they work
+ * from any page.
  */
 export const primaryNav: NavItem[] = [
-  { label: "Home", href: "/", id: "top" },
-  { label: "Services", href: "/#services", id: "services" },
-  { label: "Work", href: "/#work", id: "work" },
+  { label: "Services", href: "/#services" },
+  { label: "Work", href: "/work" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
-
-/**
- * The header, the mobile panel and the footer all render the same list. Kept as
- * an alias rather than a second array so the two can never fall out of order
- * with each other — if the mobile panel ever needs entries the header does not,
- * give this its own definition then.
- */
-export const fullNav = primaryNav;
 
 /**
  * Footer service list. Each entry points at the matching /services/[slug]
@@ -104,11 +82,6 @@ export const footerServices: NavItem[] = [
   { label: "Website & App Development", href: "/services/website-app-development" },
   { label: "AI & Automation", href: "/services/ai-automation" },
   { label: "SEO", href: "/services/seo" },
-];
-
-export const legalNav: NavItem[] = [
-  { label: "Privacy Policy", href: "/privacy-policy" },
-  { label: "Terms & Conditions", href: "/terms" },
 ];
 
 /** Options for the contact form's Service field. */

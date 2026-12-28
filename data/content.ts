@@ -11,28 +11,19 @@
    ────────────────────────────────────────────────────────────────────────── */
 
 export const heroLede =
-  "Mushfan Digital Studio combines strategy, creative design, technology and digital marketing to help ambitious businesses grow.";
+  "One studio in India for your website, your ad campaigns and the video that feeds them. Strategy, design and production under one roof.";
 
-/** The supporting line under the hero CTAs. */
-export const heroDisciplines = ["Design", "Marketing", "Technology", "Growth"];
-
-/**
- * The hero artboard: the four formats the studio delivers in. Each renders as a
- * hairline frame on a fixed-height specimen row — the frame's width follows its
- * aspect-ratio, so the row reads like a strip of production stills.
- */
-export type HeroDeliverable = {
-  tag: string;
-  label: string;
-  ratio: string;
-  marked?: boolean;
-};
-
-export const heroDeliverables: HeroDeliverable[] = [
-  { tag: "16:9", label: "Website", ratio: "16 / 9", marked: true },
-  { tag: "9:16", label: "Reel", ratio: "9 / 16" },
-  { tag: "1:1", label: "Social post", ratio: "1 / 1" },
-  { tag: "4:5", label: "Paid ad", ratio: "4 / 5" },
+/** Organisations the work on this site was made for. */
+export const clientNames = [
+  "Thapa Sport Wear",
+  "Gym 365 Days",
+  "TBO Academy",
+  "Delhi Darpan",
+  "Tractor Gyan",
+  "Jai Vilas Palace",
+  "Raven Farm",
+  "Gwalior Foodsters",
+  "Panchmaakama",
 ];
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -51,7 +42,6 @@ export const stats: Stat[] = [
   { value: "50+", label: "Projects delivered" },
   { value: "25+", label: "Businesses served" },
   { value: "5+", label: "Years of experience" },
-  { value: "Multiple", label: "Industries served" },
 ];
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -93,35 +83,40 @@ export const processSteps: ProcessStep[] = [
 ];
 
 /* ──────────────────────────────────────────────────────────────────────────
-   REELS / SHORT-FORM SHOWCASE
-   Set `videoUrl` to make a card open a real video. Set `poster` to a file in
-   /public to use a real thumbnail instead of the generated composition.
+   REELS
+   Each reel needs three files named after its slug: the full video, a poster in
+   /public/images/posters and a short silent loop in /public/videos/previews.
    ────────────────────────────────────────────────────────────────────────── */
 
-export const SHOW_REELS_NOTICE = false;
+export type ReelCategory = "Brand film" | "Ad creative" | "Social" | "Content";
 
 export type Reel = {
-  id: string;
+  slug: string;
   title: string;
-  category: string;
-  /** Optional link to the published video. */
-  videoUrl?: string;
-  /** Optional thumbnail path in /public. */
-  poster?: string;
-  posterAlt?: string;
-  /** Tone key for the generated placeholder composition. */
-  tone: "warm" | "ink" | "cool" | "sand";
+  category: ReelCategory;
+  video: string;
+  poster: string;
+  preview: string;
 };
 
+const reel = (slug: string, title: string, category: ReelCategory, file: string): Reel => ({
+  slug,
+  title,
+  category,
+  video: `/videos/${file}.mp4`,
+  poster: `/images/posters/${slug}.jpg`,
+  preview: `/videos/previews/${slug}.mp4`,
+});
+
 export const reels: Reel[] = [
-  { id: "r1", title: "Facts Mahindra Tractors", category: "Social", tone: "warm", videoUrl: "/videos/Facts Mahindra Tractors.mp4" },
-  { id: "r2", title: "Gwalior Foodsters Content Edit", category: "Content", tone: "sand", videoUrl: "/videos/Gwalior Foodsters Content Edit.mp4" },
-  { id: "r3", title: "Jai Vilas Palace Event", category: "Brand film", tone: "ink", videoUrl: "/videos/Jai Vilas Palace Event.mp4" },
-  { id: "r4", title: "Panchmaakama Hair Oil Promo", category: "Ad creative", tone: "warm", videoUrl: "/videos/Panchmaakama Hair Oil Promo.mp4" },
-  { id: "r5", title: "Raven Farm Gwalior", category: "Brand film", tone: "cool", videoUrl: "/videos/Raven Farm Gwalior.mp4" },
-  { id: "r6", title: "TBO Travel Bytes App Reveal", category: "Ad creative", tone: "ink", videoUrl: "/videos/TBO Travel Bytes App Reveal.mp4" },
-  { id: "r7", title: "Tractor Gyan Social Media", category: "Social", tone: "sand", videoUrl: "/videos/Tractor Gyan Social Media.mp4" },
-  { id: "r8", title: "Vikhyat Shivhare Content Edit", category: "Content", tone: "cool", videoUrl: "/videos/Vikhyat Shivhare Content Edit.mp4" },
+  reel("travelbytes", "Travel Bytes app reveal", "Ad creative", "TBO Travel Bytes App Reveal"),
+  reel("foodsters", "Gwalior Foodsters", "Content", "Gwalior Foodsters Content Edit"),
+  reel("jai-vilas", "Jai Vilas Palace event", "Brand film", "Jai Vilas Palace Event"),
+  reel("panchmaakama", "Panchmaakama hair oil", "Ad creative", "Panchmaakama Hair Oil Promo"),
+  reel("raven-farm", "Raven Farm Gwalior", "Brand film", "Raven Farm Gwalior"),
+  reel("tractor-gyan", "Tractor Gyan", "Social", "Tractor Gyan Social Media"),
+  reel("vikhyat", "Vikhyat Shivhare", "Content", "Vikhyat Shivhare Content Edit"),
+  reel("mahindra", "Mahindra Tractors explainer", "Social", "Facts Mahindra Tractors"),
 ];
 
 /* ──────────────────────────────────────────────────────────────────────────

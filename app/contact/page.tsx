@@ -1,179 +1,116 @@
 import type { Metadata } from "next";
-import { Section } from "@/components/ui/Section";
-import { PageHeader, PageSectionHead } from "@/components/ui/PageHeader";
-import { Reveal } from "@/components/ui/Reveal";
+import { Suspense } from "react";
+import Image from "next/image";
 import { ContactForm } from "@/components/sections/ContactForm";
-import { ContactDetails } from "@/components/sections/ContactDetails";
-import { contact, site } from "@/data/site";
+import { contact } from "@/data/site";
 import { faqs, nextSteps } from "@/data/pages";
 
-/**
- * /contact — the enquiry page.
- *
- * The form and the details panel are the same components the homepage section
- * uses, so the studio's channels and the validation rules are written once. What
- * this page adds is everything that would have made the homepage top-heavy: what
- * happens after you press send, and the questions people ask before a first
- * call.
- *
- * The FAQ answers are open where they have to be. "What does a project cost"
- * has no honest fixed answer without a scope, so it says that plainly and
- * points at the budget field rather than inventing a price range — a made-up
- * number is the one thing on this page that could cost someone real money.
- *
- * The h1 is the page's only heading at that level and the form's own labels do
- * the rest; there is no second "Contact" heading above the form, because the
- * page title already said it.
- */
-
 const description =
-  "Tell us what you are building and where you need help. Send an enquiry to Mushfan Digital Studio and get a clear next step — scope, cost and timeline in writing before anything starts.";
+  "Tell us what you are building and where you need help. Get scope, cost and timeline in writing before anything starts.";
 
 export const metadata: Metadata = {
   title: "Contact",
   description,
   alternates: { canonical: "/contact" },
-  openGraph: {
-    type: "website",
-    url: `${site.url}/contact`,
-    title: `Contact — ${site.name}`,
-    description,
-  },
-  twitter: { title: `Contact — ${site.name}`, description },
 };
 
 export default function ContactPage() {
+  const channels = [
+    { label: "Email", value: contact.email, href: `mailto:${contact.email}` },
+    { label: "Phone", value: contact.phone, href: `tel:${contact.phoneHref}` },
+    { label: "Hours", value: contact.hours },
+  ];
+
   return (
     <>
-      <PageHeader
-        label="Contact"
-        titleId="contact-title"
-        title={
-          <>
-            Let&rsquo;s work together
-            <span className="text-accent-ink">.</span>
-          </>
-        }
-        lede="Tell us what you’re building, what you’re trying to achieve, and where you need help. We’ll come back with a clear next step — not a brochure."
-      >
-        <p className="label mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-ink-3">
-          <span>Replies within {contact.responseWindow}</span>
-          <span className="h-3 w-px bg-rule" aria-hidden="true" />
-          <span className="normal-case tracking-normal">{contact.hours}</span>
-        </p>
-      </PageHeader>
+      <section className="bg-fog">
+        <div className="shell grid gap-10 py-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:py-16">
+          <div>
+            <h1 className="h-page">Let&rsquo;s talk about your project</h1>
+            <p className="lede mt-5 max-w-xl text-ink-2">{description}</p>
 
-      {/* ── Form + channels ──────────────────────────────────────────────── */}
-      <Section tone="paper" labelledBy="enquiry-title">
-        <h2 id="enquiry-title" className="sr-only">
-          Send an enquiry
-        </h2>
+            <dl className="mt-8 space-y-4">
+              {channels.map((channel) => (
+                <div key={channel.label}>
+                  <dt className="text-[0.9375rem] font-semibold text-ink-3">{channel.label}</dt>
+                  <dd className="font-display text-2xl font-bold break-words">
+                    {channel.href ? (
+                      <a href={channel.href} className="hover:text-flame-ink">
+                        {channel.value}
+                      </a>
+                    ) : (
+                      channel.value
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
 
-        <div className="lg:grid lg:grid-cols-12 lg:gap-x-12">
-          <div className="lg:col-span-7">
-            <Reveal>
-              {/* No top margin: on the homepage the form sits under a section
-                  head and carries its own, but here it is the first thing in
-                  the section. */}
-              <ContactForm className="" />
-            </Reveal>
+            <div className="media mt-10 hidden aspect-[3/2] lg:block">
+              <Image
+                src="/images/about/studio-3.jpg"
+                alt="Our shooting floor with lights, teleprompter and green screen"
+                fill
+                sizes="(min-width: 1024px) 45vw, 100vw"
+                className="object-cover"
+              />
+            </div>
           </div>
 
-          <div className="mt-14 lg:col-span-4 lg:col-start-9 lg:mt-0">
-            <Reveal delay={120}>
-              <ContactDetails />
-            </Reveal>
-
-            <Reveal delay={160}>
-              <p className="label-sm mt-6 leading-relaxed text-ink-3">
-                <span className="normal-case tracking-normal">
-                  Prefer email? Write to us directly and skip the form — the address above reaches
-                  the same inbox.
-                </span>
+          <div className="self-start rounded-3xl bg-white p-6 shadow-[0_20px_60px_rgb(22_18_43/0.08)] sm:p-9">
+            <Suspense fallback={<p className="min-h-[36rem] text-ink-3">Loading the form…</p>}>
+              <ContactForm />
+            </Suspense>
+            <noscript>
+              <p>
+                The form needs JavaScript. Please email{" "}
+                <a href={`mailto:${contact.email}`}>{contact.email}</a> instead.
               </p>
-            </Reveal>
+            </noscript>
           </div>
         </div>
-      </Section>
+      </section>
 
-      {/* ── What happens next ────────────────────────────────────────────── */}
-      <Section tone="paper-2" ruled labelledBy="next-title">
-        <PageSectionHead
-          eyebrow="After you send"
-          titleId="next-title"
-          title="What happens next."
-          lede="No sales sequence, no drip campaign. Three steps, and you can stop at any of them."
-        />
+      <section aria-labelledby="next-title" className="section">
+        <div className="shell">
+          <h2 id="next-title" className="h-section">
+            What happens after you send it
+          </h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+            {nextSteps.map((step, i) => (
+              <li key={step.title} className="border-t-4 border-flame pt-5">
+                <span className="font-display font-bold text-flame-ink">Step {i + 1}</span>
+                <h3 className="mt-2 text-2xl">{step.title}</h3>
+                <p className="mt-3 text-ink-2">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-        {/* Flush columns so the three top hairlines resolve into one rule. */}
-        <ol className="mt-14 lg:mt-20 lg:grid lg:grid-cols-3">
-          {nextSteps.map((step, i) => (
-            <Reveal
-              key={step.index}
-              as="li"
-              delay={Math.min(i * 90, 270)}
-              className={[
-                "relative hairline-t pt-7 pb-9 lg:pb-0",
-                i < nextSteps.length - 1 ? "lg:pr-10" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              <span
-                className="absolute top-[-3px] left-0 h-1.5 w-1.5 bg-accent"
-                aria-hidden="true"
-              />
-              <p className="label tnum text-ink-3">
-                Step <span className="text-accent-ink">{step.index}</span>
-              </p>
-              <h3 className="mt-4 text-xl font-display font-semibold tracking-[-0.02em] text-ink">
-                {step.title}
-              </h3>
-              <p className="mt-3 max-w-sm leading-relaxed text-ink-2 lg:max-w-none">{step.body}</p>
-            </Reveal>
-          ))}
-        </ol>
-      </Section>
-
-      {/* ── FAQ ──────────────────────────────────────────────────────────── */}
-      <Section tone="paper" ruled labelledBy="faq-title">
-        <PageSectionHead
-          eyebrow="Before you ask"
-          titleId="faq-title"
-          title="Questions we get early."
-        />
-
-        {/* Answers are open, not folded behind a disclosure. There are six of
-            them and they are short — hiding them would add a click to every
-            one and keep them out of the page for anyone reading with find. */}
-        <dl className="mt-14 lg:mt-20">
-          {faqs.map((faq, i) => (
-            <Reveal
-              key={faq.question}
-              as="div"
-              delay={Math.min(i * 60, 240)}
-              className="hairline-t py-7 lg:grid lg:grid-cols-12 lg:gap-x-10 lg:py-8"
-            >
-              <dt className="text-lg font-display font-semibold tracking-[-0.02em] text-ink lg:col-span-5 lg:text-xl">
-                {faq.question}
-              </dt>
-              <dd className="mt-3 max-w-2xl leading-relaxed text-ink-2 lg:col-span-7 lg:mt-0">
-                {faq.answer}
-              </dd>
-            </Reveal>
-          ))}
-        </dl>
-
-        <Reveal delay={120}>
-          <p className="label-sm mt-10 flex items-start gap-2 leading-relaxed text-ink-3">
-            <span className="reg-dot mt-1" aria-hidden="true" />
-            <span className="normal-case tracking-normal">
-              Something not covered here? Put it in the form — an odd question is usually the
-              useful one.
-            </span>
-          </p>
-        </Reveal>
-      </Section>
+      <section aria-labelledby="faq-title" className="section bg-fog">
+        <div className="shell max-w-4xl">
+          <h2 id="faq-title" className="h-section">
+            Questions we get early
+          </h2>
+          <div className="mt-10 space-y-3">
+            {faqs.map((faq) => (
+              <details key={faq.question} className="group rounded-2xl bg-white px-6 py-5">
+                <summary className="flex list-none items-center justify-between gap-4 font-display text-xl font-bold [&::-webkit-details-marker]:hidden">
+                  {faq.question}
+                  <span
+                    aria-hidden="true"
+                    className="text-2xl text-flame-ink transition-transform group-open:rotate-45"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 text-ink-2">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
     </>
   );
 }

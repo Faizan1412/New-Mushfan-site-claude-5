@@ -1,106 +1,72 @@
-import { Section, SectionHead, DemoNote } from "@/components/ui/Section";
-import { Marquee } from "@/components/ui/Marquee";
 import { Star } from "@/components/ui/Icons";
-import {
-  SHOW_TESTIMONIALS_NOTICE,
-  testimonials,
-  type Testimonial,
-} from "@/data/content";
+import { Reveal } from "@/components/ui/Reveal";
+import { testimonials, type Testimonial } from "@/data/content";
 
-/**
- * Testimonials — Google-Review-style cards on an auto-scrolling rail.
- *
- * The rail slides on its own, pauses on focus or click, and degrades to a
- * hand-scrollable strip under prefers-reduced-motion. The mechanics live in
- * `Marquee`; this component only defines the card.
- */
-
-const MAX_RATING = 5;
-
-export function Testimonials() {
+function Review({ review, featured }: { review: Testimonial; featured?: boolean }) {
   return (
-    <Section id="testimonials" tone="paper-3" ruled labelledBy="testimonials-title">
-      <SectionHead
-        index="05"
-        label="Clients"
-        titleId="testimonials-title"
-        lede="The reason businesses stay with us is rarely the deliverable. It is knowing what is happening and why."
-      />
-
-      <div className="mt-14 lg:mt-20">
-        <Marquee
-          label="Client reviews"
-          duration="72s"
-          className="-mx-5 px-5 [--marquee-fade:2.5rem] sm:-mx-8 sm:px-8 sm:[--marquee-fade:4rem] xl:-mx-14 xl:px-14 xl:[--marquee-fade:6rem]"
-        >
-          {testimonials.map((testimonial) => (
-            <li
-              key={testimonial.id}
-              className="mr-4 w-[88vw] shrink-0 sm:mr-6 sm:w-[20rem] lg:w-[22rem]"
-            >
-              <ReviewCard testimonial={testimonial} />
-            </li>
-          ))}
-        </Marquee>
-
-        {SHOW_TESTIMONIALS_NOTICE ? (
-          <DemoNote>
-            Illustrative examples written to show the layout — not real client reviews, and not
-            sourced from any review platform. Genuine, permitted reviews replace them before
-            launch.
-          </DemoNote>
-        ) : null}
-      </div>
-    </Section>
-  );
-}
-
-function ReviewCard({ testimonial }: { testimonial: Testimonial }) {
-  return (
-    <article className="hairline flex h-full flex-col rounded-xs bg-paper p-6 shadow-raise lg:p-7">
-      <header className="flex items-center justify-between gap-4">
-        <RatingRow rating={testimonial.rating} />
-        <span className="label-sm text-ink-3">{testimonial.date}</span>
-      </header>
-
-      <div className="mt-5">
-        {SHOW_TESTIMONIALS_NOTICE ? (
-          <span className="label-sm mb-2 inline-flex w-fit border border-rule px-2 py-1 text-ink-3">
-            Illustrative
-          </span>
-        ) : null}
-        <p className="text-[0.9375rem] font-semibold text-ink">{testimonial.name}</p>
-        <p className="label-sm mt-1 text-ink-3">
-          {[testimonial.role, testimonial.business].filter(Boolean).join(" · ")}
-        </p>
+    <figure
+      className={`flex h-full flex-col rounded-3xl p-7 ${
+        featured ? "bg-ink text-white sm:p-10" : "border border-line bg-white"
+      }`}
+    >
+      <div role="img" aria-label={`Rated ${review.rating} out of 5`} className="flex gap-1 text-flame">
+        {Array.from({ length: review.rating }, (_, i) => (
+          <Star key={i} size={18} />
+        ))}
       </div>
 
-      <blockquote className="mt-5 text-[0.9375rem] leading-relaxed text-ink lg:text-[1rem]">
-        <p>“{testimonial.quote}”</p>
+      <blockquote
+        className={
+          featured
+            ? "mt-6 font-display text-2xl leading-snug font-semibold sm:text-[2rem]"
+            : "mt-5 text-ink-2"
+        }
+      >
+        <p>&ldquo;{review.quote}&rdquo;</p>
       </blockquote>
 
-      <p className="mt-6 inline-flex items-center gap-3 lg:mt-auto">
-        <span className="rail-rule" aria-hidden="true" />
-        <span className="label tnum text-accent-ink">{testimonial.engagement}</span>
-      </p>
-    </article>
+      <figcaption className="mt-auto flex items-center gap-3 pt-6">
+        <span
+          aria-hidden="true"
+          className="grid h-12 w-12 flex-none place-items-center rounded-full bg-peach font-display font-bold text-ink"
+        >
+          {review.name
+            .split(" ")
+            .map((part) => part[0])
+            .join("")}
+        </span>
+        <span>
+          <span className="block font-bold">{review.name}</span>
+          <span className={`block text-[0.9375rem] ${featured ? "text-mist" : "text-ink-3"}`}>
+            {review.role}, {review.business.toLowerCase()}
+          </span>
+        </span>
+      </figcaption>
+    </figure>
   );
 }
 
-function RatingRow({ rating }: { rating: number }) {
+export function Testimonials() {
+  const lead = testimonials.find((review) => review.id === "t3") ?? testimonials[0];
+  const rest = testimonials.filter((review) => review !== lead);
+
   return (
-    <div
-      className="flex items-center gap-1 text-accent"
-      role="img"
-      aria-label={`Rated ${rating} out of ${MAX_RATING}`}
-    >
-      {Array.from({ length: MAX_RATING }).map((_, i) => (
-        <Star
-          key={i}
-          size={14}
-          className={i < rating ? "text-accent" : "text-rule"}
-        />
-      ))}
-    </div>
+    <section id="reviews" aria-labelledby="reviews-title" className="section">
+      <div className="shell">
+        <h2 id="reviews-title" className="h-section">
+          What clients say
+        </h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <Reveal className="md:col-span-2 lg:row-span-2">
+            <Review review={lead} featured />
+          </Reveal>
+          {rest.map((review) => (
+            <Reveal key={review.id}>
+              <Review review={review} />
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

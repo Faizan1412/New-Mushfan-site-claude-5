@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
-import { Alert, Check } from "@/components/ui/Icons";
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { Alert, ArrowRight, Check } from "@/components/ui/Icons";
 import { budgetOptions, contact, serviceOptions } from "@/data/site";
 import {
   contactFieldLabels,
@@ -16,22 +16,11 @@ import {
 /**
  * Contact form.
  *
- * Validation runs on submit, then per-field on change once a field has already
- * errored — so nothing shouts at someone mid-typing, but a corrected field
- * clears immediately.
+ * Validation runs on submit, then per field once a field has errored. The API
+ * route reports whether the enquiry was actually delivered; when it was not,
+ * the result panel says so and offers a pre-filled mailto: link.
  *
- * Accessibility: every control has a real <label>, errors are tied to their
- * input with aria-describedby and aria-invalid, the first invalid field takes
- * focus on a failed submit, and the result panel is a live region so a screen
- * reader hears the outcome without moving focus.
- *
- * ── Honesty ──────────────────────────────────────────────────────────────────
- * The API route only delivers when the deployment has an email provider
- * configured, and it reports which happened. The panel below reads that flag
- * rather than assuming: when nothing was delivered it says so plainly and
- * offers a mailto: link pre-filled with what the visitor already typed, so the
- * work of writing it isn't lost. Nobody walks away thinking they contacted the
- * studio when they did not.
+ * `?service=` pre-selects the service, so links from service pages carry over.
  */
 
 type SubmitState =
@@ -40,17 +29,16 @@ type SubmitState =
   | { status: "error"; message: string }
   | { status: "done"; delivered: boolean; message: string; sent: ContactValues };
 
-/**
- * `className` carries the form's outer spacing. On the homepage it sits under a
- * section head and needs the gap; on /contact it is the first thing in its
- * section and does not. Both the form and the post-submit panel take it, so the
- * two states never sit at different heights.
- */
-export function ContactForm({ className = "mt-10 lg:mt-0" }: { className?: string }) {
+export function ContactForm() {
   const formId = useId();
-  const [values, setValues] = useState<ContactValues>(emptyContactValues);
+  const requested = useSearchParams().get("service") ?? "";
+  const [values, setValues] = useState<ContactValues>(() => ({
+    ...emptyContactValues,
+    service: (serviceOptions as readonly string[]).includes(requested) ? requested : "",
+  }));
   const [errors, setErrors] = useState<ContactErrors>({});
   const [state, setState] = useState<SubmitState>({ status: "idle" });
+  const [moreOpen, setMoreOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   const fieldId = (field: ContactField) => `${formId}-${field}`;
@@ -60,13 +48,30 @@ export function ContactForm({ className = "mt-10 lg:mt-0" }: { className?: strin
     return (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       const next = { ...values, [field]: event.target.value };
       setValues(next);
-      // Only re-validate a field that is already showing an error.
       if (errors[field]) {
         const fresh = validateContact(next);
-        setErrors((prev) => ({ ...prev, [field]: fresh[field] }));
+        setErrors((previous) => ({ ...previous, [field]: fresh[field] }));
       }
     };
   }
+
+  /** Shared props for every control. */
+  const control = (field: ContactField) => ({
+    id: fieldId(field),
+    name: field,
+    className: "input",
+    value: values[field],
+    onChange: update(field),
+    "aria-invalid": Boolean(errors[field]),
+    "aria-describedby": errors[field] ? errorId(field) : undefined,
+  });
+
+  const fieldProps = (field: ContactField) => ({
+    id: fieldId(field),
+    errorId: errorId(field),
+    label: contactFieldLabels[field],
+    error: errors[field],
+  });
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,7 +80,11 @@ export function ContactForm({ className = "mt-10 lg:mt-0" }: { className?: strin
 
     const firstInvalid = Object.keys(found)[0] as ContactField | undefined;
     if (firstInvalid) {
-      formRef.current?.querySelector<HTMLElement>(`#${CSS.escape(fieldId(firstInvalid))}`)?.focus();
+      if (found.phone || found.company || found.budget) setMoreOpen(true);
+      // Wait a frame so a field inside the disclosure is focusable.
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>(`#${CSS.escape(fieldId(firstInvalid))}`)?.focus(),
+      );
       return;
     }
 
@@ -102,7 +111,6 @@ export function ContactForm({ className = "mt-10 lg:mt-0" }: { className?: strin
         status: "done",
         delivered: Boolean(data.delivered),
         message: data.message,
-        // Kept so the mailto: fallback can carry the visitor's own words.
         sent: values,
       });
       setValues(emptyContactValues);
@@ -116,185 +124,107 @@ export function ContactForm({ className = "mt-10 lg:mt-0" }: { className?: strin
 
   if (state.status === "done") {
     return (
-      <ResultPanel
-        state={state}
-        className={className}
-        onReset={() => setState({ status: "idle" })}
-      />
+      <div role="status">
+        <span className="grid h-12 w-12 place-items-center rounded-full bg-peach">
+          <Check size={22} />
+        </span>
+        <h2 className="mt-5 text-3xl">
+          {state.delivered ? "Thanks, we have your enquiry" : "One more step"}
+        </h2>
+        <p className="mt-3 text-ink-2">{state.message}</p>
+        {!state.delivered ? (
+          <p className="mt-3 text-ink-2">
+            The button below opens your email app with everything you wrote already filled in.
+          </p>
+        ) : null}
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          {!state.delivered ? (
+            <a href={fallbackMailto(state.sent)} className="btn btn-flame">
+              Email {contact.email}
+            </a>
+          ) : null}
+          <button type="button" onClick={() => setState({ status: "idle" })} className="btn btn-line">
+            Send another enquiry
+          </button>
+        </div>
+      </div>
     );
   }
 
   const isSending = state.status === "sending";
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className={className}>
-      <div className="grid gap-x-8 sm:grid-cols-2">
-        <Field
-          label="Name"
-          id={fieldId("name")}
-          errorId={errorId("name")}
-          error={errors.name}
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field {...fieldProps("name")}>
+          <input {...control("name")} type="text" autoComplete="name" required />
+        </Field>
+        <Field {...fieldProps("email")}>
+          <input {...control("email")} type="email" autoComplete="email" required />
+        </Field>
+      </div>
+
+      <Field {...fieldProps("service")} optional>
+        <select {...control("service")}>
+          <option value="">Select a service</option>
+          {serviceOptions.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <Field {...fieldProps("details")}>
+        <textarea
+          {...control("details")}
+          rows={5}
+          placeholder="What are you building, and where do you need help?"
           required
-        >
-          <input
-            id={fieldId("name")}
-            name="name"
-            type="text"
-            autoComplete="name"
-            className="input"
-            value={values.name}
-            onChange={update("name")}
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? errorId("name") : undefined}
-            required
-          />
-        </Field>
+        />
+      </Field>
 
-        <Field
-          label="Email"
-          id={fieldId("email")}
-          errorId={errorId("email")}
-          error={errors.email}
-          required
-        >
-          <input
-            id={fieldId("email")}
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            className="input"
-            value={values.email}
-            onChange={update("email")}
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? errorId("email") : undefined}
-            required
-          />
-        </Field>
-
-        <Field label="Phone" id={fieldId("phone")} errorId={errorId("phone")} error={errors.phone}>
-          <input
-            id={fieldId("phone")}
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            className="input"
-            value={values.phone}
-            onChange={update("phone")}
-            aria-invalid={Boolean(errors.phone)}
-            aria-describedby={errors.phone ? errorId("phone") : undefined}
-          />
-        </Field>
-
-        <Field
-          label="Company"
-          id={fieldId("company")}
-          errorId={errorId("company")}
-          error={errors.company}
-        >
-          <input
-            id={fieldId("company")}
-            name="company"
-            type="text"
-            autoComplete="organization"
-            className="input"
-            value={values.company}
-            onChange={update("company")}
-            aria-invalid={Boolean(errors.company)}
-            aria-describedby={errors.company ? errorId("company") : undefined}
-          />
-        </Field>
-
-        <Field
-          label="Service"
-          id={fieldId("service")}
-          errorId={errorId("service")}
-          error={errors.service}
-        >
-          <select
-            id={fieldId("service")}
-            name="service"
-            className="input"
-            value={values.service}
-            onChange={update("service")}
-            aria-invalid={Boolean(errors.service)}
-            aria-describedby={errors.service ? errorId("service") : undefined}
-          >
-            <option value="">Select a service</option>
-            {serviceOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <Field
-          label="Budget"
-          id={fieldId("budget")}
-          errorId={errorId("budget")}
-          error={errors.budget}
-        >
-          <select
-            id={fieldId("budget")}
-            name="budget"
-            className="input"
-            value={values.budget}
-            onChange={update("budget")}
-            aria-invalid={Boolean(errors.budget)}
-            aria-describedby={errors.budget ? errorId("budget") : undefined}
-          >
-            <option value="">Select a range</option>
-            {budgetOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </Field>
-
-        <div className="sm:col-span-2">
-          <Field
-            label="Project details"
-            id={fieldId("details")}
-            errorId={errorId("details")}
-            error={errors.details}
-            required
-          >
-            <textarea
-              id={fieldId("details")}
-              name="details"
-              rows={5}
-              className="input resize-y"
-              placeholder="What are you building, what are you trying to achieve, and where do you need help?"
-              value={values.details}
-              onChange={update("details")}
-              aria-invalid={Boolean(errors.details)}
-              aria-describedby={errors.details ? errorId("details") : undefined}
-              required
-            />
+      <details
+        open={moreOpen}
+        onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+        className="rounded-2xl bg-fog px-5 py-3"
+      >
+        <summary className="min-h-8 font-bold">Add phone, company and budget (optional)</summary>
+        <div className="grid gap-5 py-3 sm:grid-cols-2">
+          <Field {...fieldProps("phone")}>
+            <input {...control("phone")} type="tel" autoComplete="tel" />
           </Field>
+          <Field {...fieldProps("company")}>
+            <input {...control("company")} type="text" autoComplete="organization" />
+          </Field>
+          <div className="sm:col-span-2">
+            <Field {...fieldProps("budget")}>
+              <select {...control("budget")}>
+                <option value="">Select a range</option>
+                {budgetOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
         </div>
-      </div>
+      </details>
 
-      <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="submit" variant="primary" arrow disabled={isSending} data-cta="contact-submit">
-          {isSending ? "Sending…" : "Send Inquiry"}
-        </Button>
+      <button type="submit" disabled={isSending} className="btn btn-flame w-full">
+        {isSending ? "Sending…" : "Send enquiry"}
+        <ArrowRight />
+      </button>
 
-        <p className="label-sm max-w-xs leading-relaxed text-ink-3">
-          <span className="normal-case tracking-normal">
-            We reply within one business day. Your details are used only to answer this enquiry.
-          </span>
-        </p>
-      </div>
+      <p className="text-center text-[0.9375rem] text-ink-3">
+        We reply within {contact.responseWindow}. Your details are used only to answer this enquiry.
+      </p>
 
-      {/* Errors are announced without stealing focus. */}
       <div aria-live="polite" className="empty:hidden">
         {state.status === "error" ? (
-          <p className="hairline-t mt-6 flex items-start gap-3 pt-5 text-[0.9375rem] text-ink">
-            <Alert className="mt-0.5 shrink-0 text-accent-ink" size={16} />
+          <p className="flex items-start gap-3 rounded-2xl bg-peach p-4 font-semibold">
+            <Alert className="mt-1 flex-none" />
             {state.message}
           </p>
         ) : null}
@@ -308,34 +238,29 @@ function Field({
   id,
   errorId,
   error,
-  required = false,
+  optional = false,
   children,
 }: {
   label: string;
   id: string;
   errorId: string;
   error?: string;
-  required?: boolean;
-  children: React.ReactNode;
+  optional?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <div className="py-4">
-      <label htmlFor={id} className="label flex items-center gap-2 text-ink-2">
+    <div>
+      <label htmlFor={id} className="mb-1.5 block font-bold">
         {label}
-        {required ? (
-          <span className="text-accent-ink" aria-hidden="true">
-            *
-          </span>
-        ) : (
-          <span className="normal-case tracking-normal text-ink-3">(optional)</span>
-        )}
+        {optional ? <span className="font-normal text-ink-3"> (optional)</span> : null}
       </label>
-
-      <div className="mt-3">{children}</div>
-
+      {children}
       {error ? (
-        <p id={errorId} className="mt-2 flex items-center gap-2 text-[0.8125rem] text-accent-ink">
-          <Alert size={13} className="shrink-0" />
+        <p
+          id={errorId}
+          className="mt-1.5 flex items-center gap-2 text-[0.9375rem] font-semibold text-flame-ink"
+        >
+          <Alert size={15} className="flex-none" />
           {error}
         </p>
       ) : null}
@@ -343,14 +268,7 @@ function Field({
   );
 }
 
-/**
- * Builds the fallback mailto: URL, pre-filled with what was typed.
- *
- * Mail clients and browsers truncate very long mailto URLs, and `details`
- * allows 4000 characters, so the body is capped. When it does get cut the cut
- * is announced inside the message itself — visible in the compose window
- * before anything is sent — rather than quietly dropping the tail.
- */
+/** Mail clients truncate long mailto URLs, so the body is capped. */
 const MAILTO_BODY_MAX = 1400;
 
 function fallbackMailto(values: ContactValues) {
@@ -367,52 +285,4 @@ function fallbackMailto(values: ContactValues) {
   const subject = `Project enquiry${values.name.trim() ? ` — ${values.name.trim()}` : ""}`;
 
   return `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
-/**
- * Post-submit panel. The wording is driven entirely by `delivered` — the one
- * thing the client actually knows about what happened to the message.
- */
-function ResultPanel({
-  state,
-  onReset,
-  className = "",
-}: {
-  state: Extract<SubmitState, { status: "done" }>;
-  onReset: () => void;
-  className?: string;
-}) {
-  return (
-    <div role="status" aria-live="polite" className={`frame p-8 lg:p-10 ${className}`}>
-      <p className="label flex items-center gap-2 text-accent-ink">
-        <Check size={14} />
-        {state.delivered ? "Sent" : "Received"}
-      </p>
-
-      <p className="display-3 mt-5 max-w-[20ch]">
-        {state.delivered ? "Thanks — we have your enquiry." : "One more step."}
-      </p>
-
-      <p className="mt-5 max-w-md leading-relaxed text-ink-2">{state.message}</p>
-
-      {!state.delivered ? (
-        <p className="mt-5 max-w-md leading-relaxed text-ink-2">
-          So nothing is lost, send the same details straight to us by email — the button below
-          opens your mail app with everything you just wrote already filled in.
-        </p>
-      ) : null}
-
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-        {!state.delivered ? (
-          <a href={fallbackMailto(state.sent)} className="btn btn-primary">
-            Email {contact.email}
-          </a>
-        ) : null}
-
-        <button type="button" onClick={onReset} className="btn btn-secondary">
-          Send another enquiry
-        </button>
-      </div>
-    </div>
-  );
 }
