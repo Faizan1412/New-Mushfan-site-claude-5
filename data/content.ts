@@ -39,8 +39,8 @@ export type Stat = {
 };
 
 export const stats: Stat[] = [
-  { value: "50+", label: "Projects delivered" },
-  { value: "25+", label: "Businesses served" },
+  { value: "100+", label: "Projects delivered" },
+  { value: "40+", label: "Businesses served" },
   { value: "5+", label: "Years of experience" },
 ];
 
