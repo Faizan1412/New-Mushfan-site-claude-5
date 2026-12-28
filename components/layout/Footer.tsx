@@ -22,7 +22,10 @@ export function Footer() {
           <nav aria-label="Footer">
             <h2 className="text-lg">Explore</h2>
             <ul className="mt-4 space-y-2.5">
-              {primaryNav.map((item) => (
+              {primaryNav
+                // Service pages are already listed in the next column.
+                .filter((item) => !footerServices.some((service) => service.href === item.href))
+                .map((item) => (
                 <li key={item.href}>
                   <NavLink href={item.href} className={link}>
                     {item.label}

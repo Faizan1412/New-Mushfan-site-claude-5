@@ -24,7 +24,7 @@ export function Header() {
           <Wordmark />
         </NavLink>
 
-        <nav aria-label="Primary" className="hidden md:block">
+        <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex items-center gap-1">
             {primaryNav.map((item) => {
               const active = pathname === item.href;
@@ -55,7 +55,7 @@ export function Header() {
             onClick={() => menu.current?.showModal()}
             aria-haspopup="dialog"
             aria-label="Open menu"
-            className="grid h-11 w-11 place-items-center rounded-full bg-fog md:hidden"
+            className="grid h-11 w-11 place-items-center rounded-full bg-fog lg:hidden"
           >
             <span aria-hidden="true" className="flex w-5 flex-col gap-[5px]">
               <span className="h-0.5 w-full bg-ink" />

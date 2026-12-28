@@ -65,6 +65,7 @@ export type NavItem = {
  */
 export const primaryNav: NavItem[] = [
   { label: "Services", href: "/#services" },
+  { label: "Video & Creative", href: "/services/video-creative" },
   { label: "Work", href: "/work" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
