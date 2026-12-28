@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { CTA } from "@/components/sections/CTA";
 import { caseProjects, ProjectCard } from "@/components/sections/ProjectCard";
 import { ReelSection } from "@/components/sections/ReelSection";
+import { VimeoGallery } from "@/components/sections/VimeoGallery";
 import { ArrowRight, Check } from "@/components/ui/Icons";
 import { PageHero } from "@/components/ui/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
@@ -89,6 +90,8 @@ export default async function ServicePage({ params }: Props) {
           <ArrowRight />
         </Link>
       </PageHero>
+
+      {service.slug === "video-creative" ? <VimeoGallery /> : null}
 
       <section aria-labelledby="overview-title" className="section">
         <div className="shell grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
