@@ -8,7 +8,10 @@ import { Close } from "@/components/ui/Icons";
  * the full file is only requested at that point.
  */
 
-export type VideoItem = { video: string; title: string; poster?: string };
+export type VideoItem = { title: string; poster?: string } & (
+  | { video: string }
+  | { vimeo: string; aspect: number }
+);
 
 const OPEN_VIDEO = "mushfan:open-video";
 
@@ -54,15 +57,27 @@ export function Lightbox() {
               <Close size={18} />
             </button>
           </div>
-          <video
-            key={item.video}
-            src={encodeURI(item.video)}
-            poster={item.poster}
-            controls
-            autoPlay
-            playsInline
-            className="max-h-[80dvh] min-h-0 w-auto max-w-full rounded-2xl bg-black"
-          />
+          {"vimeo" in item ? (
+            <iframe
+              key={item.vimeo}
+              src={`https://player.vimeo.com/video/${item.vimeo}?dnt=1&autoplay=1&title=0&byline=0&portrait=0`}
+              title={item.title}
+              allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+              allowFullScreen
+              style={{ aspectRatio: item.aspect, width: `min(100%, calc(80dvh * ${item.aspect}))` }}
+              className="min-h-0 rounded-2xl border-0 bg-black"
+            />
+          ) : (
+            <video
+              key={item.video}
+              src={encodeURI(item.video)}
+              poster={item.poster}
+              controls
+              autoPlay
+              playsInline
+              className="max-h-[80dvh] min-h-0 w-auto max-w-full rounded-2xl bg-black"
+            />
+          )}
         </>
       ) : null}
     </dialog>

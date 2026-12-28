@@ -1,18 +1,31 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type SyntheticEvent } from "react";
-import { reels, type ReelCategory } from "@/data/content";
+import type { Reel, ReelCategory } from "@/data/content";
 import { Play } from "@/components/ui/Icons";
 import { openVideo } from "./Lightbox";
 import { useReducedMotion } from "./PreviewVideo";
 
+/** A reel served from this site, or one streamed from Vimeo. */
+export type ShowreelItem =
+  | Reel
+  | {
+      slug: string;
+      title: string;
+      category: ReelCategory;
+      vimeo: string;
+      aspect: number;
+      poster?: string;
+    };
+
 const FILTERS: ("All" | ReelCategory)[] = ["All", "Brand film", "Ad creative", "Social", "Content"];
 
 /** Filterable grid of reels: previews on hover, full video with sound on click. */
-export function Showreel() {
+export function Showreel({ items }: { items: ShowreelItem[] }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const reduced = useReducedMotion();
-  const shown = filter === "All" ? reels : reels.filter((reel) => reel.category === filter);
+  const shown = filter === "All" ? items : items.filter((reel) => reel.category === filter);
 
   const preview = (event: SyntheticEvent<HTMLButtonElement>, play: boolean) => {
     const video = event.currentTarget.querySelector("video");
@@ -54,17 +67,21 @@ export function Showreel() {
               className="group block w-full text-left"
             >
               <span className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-night-2">
-                <video
-                  src={reel.preview}
-                  poster={reel.poster}
-                  muted
-                  loop
-                  playsInline
-                  preload="none"
-                  aria-hidden="true"
-                  tabIndex={-1}
-                  className="h-full w-full object-cover"
-                />
+                {"preview" in reel ? (
+                  <video
+                    src={reel.preview}
+                    poster={reel.poster}
+                    muted
+                    loop
+                    playsInline
+                    preload="none"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className="h-full w-full object-cover"
+                  />
+                ) : reel.poster ? (
+                  <Image src={reel.poster} alt="" fill unoptimized className="object-cover" />
+                ) : null}
                 <span className="absolute inset-0 grid place-items-center">
                   <span className="play-badge">
                     <Play size={20} />
