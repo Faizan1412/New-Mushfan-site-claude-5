@@ -26,7 +26,7 @@ function Tile({ reel, paused, clone }: { reel: Reel; paused: boolean; clone: boo
         tabIndex={clone ? -1 : undefined}
         onClick={() => openVideo(reel)}
         aria-label={`Play video: ${reel.title}`}
-        className="relative block aspect-[9/16] w-full overflow-hidden rounded-xl bg-night sm:rounded-2xl"
+        className="relative block aspect-[9/16] w-full overflow-hidden rounded-xl bg-night-2 sm:rounded-2xl"
       >
         <PreviewVideo src={reel.preview} poster={reel.poster} paused={paused} />
         <span className="absolute inset-x-0 bottom-0 hidden bg-gradient-to-t from-black/80 to-transparent px-3 pt-10 pb-3 text-left text-sm font-semibold leading-tight text-white sm:block">
@@ -72,7 +72,7 @@ export function ReelWall() {
         type="button"
         onClick={() => setPaused((value) => !value)}
         aria-pressed={paused}
-        className="motion-only btn btn-ink btn-sm absolute right-3 bottom-3 shadow-lg"
+        className="motion-only btn btn-white btn-sm absolute right-3 bottom-3 shadow-lg"
       >
         {paused ? <Play size={14} /> : <Pause size={14} />}
         {paused ? "Play reels" : "Pause reels"}
